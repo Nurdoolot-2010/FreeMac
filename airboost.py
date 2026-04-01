@@ -12,6 +12,8 @@ from modules.startup import StartupManager
 from modules.monitor import SystemMonitor
 from modules.power import PowerOptimizer
 from modules.storage import StorageAnalyzer, FileOrganizer
+from modules.battery import BatteryDiagnostics
+from modules.tasks import ProcessManager
 
 class AirBoostApp(ctk.CTk):
     def __init__(self):
@@ -26,7 +28,7 @@ class AirBoostApp(ctk.CTk):
         ctk.set_default_color_theme("dark-blue") 
         
         self.title("AirBoost — Ускоритель MacBook Air") 
-        self.geometry("980x720") 
+        self.geometry("1100x780") 
         self.resizable(False, False) 
 
         # Инициализация модулей
@@ -36,6 +38,8 @@ class AirBoostApp(ctk.CTk):
         self.power = PowerOptimizer()
         self.storage = StorageAnalyzer()
         self.organizer = FileOrganizer()
+        self.battery = BatteryDiagnostics()
+        self.tasks = ProcessManager()
 
         # Загрузка конфига
         self.load_config()
@@ -66,8 +70,12 @@ class AirBoostApp(ctk.CTk):
 
     def create_widgets(self):
         # Главный Tabview с красивым видом (Glassmorphism style)
-        self.tabview = ctk.CTkTabview(self, corner_radius=16, border_width=0, fg_color="#0f0f0f") 
-        self.tabview.pack(fill="both", expand=True, padx=20, pady=20) 
+        self.tabview = ctk.CTkTabview(self, corner_radius=20, border_width=0, fg_color="#0f0f0f", 
+                                      segmented_button_fg_color="#1a1a1a",
+                                      segmented_button_selected_color="#00ff9d",
+                                      segmented_button_selected_hover_color="#00cc7a",
+                                      segmented_button_unselected_hover_color="#333333") 
+        self.tabview.pack(fill="both", expand=True, padx=30, pady=(20, 10)) 
 
         self.tabview.add("Dashboard")
         self.tabview.add("Очистка")
@@ -76,6 +84,8 @@ class AirBoostApp(ctk.CTk):
         self.tabview.add("Питание")
         self.tabview.add("Хранилище")
         self.tabview.add("Порядок в файлах")
+        self.tabview.add("Батарея")
+        self.tabview.add("Диспетчер задач")
 
         self.setup_dashboard()
         self.setup_cleaner()
@@ -84,12 +94,15 @@ class AirBoostApp(ctk.CTk):
         self.setup_power()
         self.setup_storage()
         self.setup_files_organizer()
+        self.setup_battery()
+        self.setup_tasks()
 
         # Кнопка выхода (вынесена из табвью для стиля)
-        self.exit_button = ctk.CTkButton(self, text="Выход", command=self.on_exit, 
-                                       fg_color="transparent", border_width=1, border_color="#333333",
-                                       hover_color="#222222", width=100)
-        self.exit_button.pack(side="bottom", pady=(0, 10))
+        self.exit_button = ctk.CTkButton(self, text="Выйти из AirBoost", command=self.on_exit, 
+                                       fg_color="transparent", border_width=1, border_color="#ff4b4b",
+                                       text_color="#ff4b4b",
+                                       hover_color="#331111", width=200, height=35, corner_radius=10)
+        self.exit_button.pack(side="bottom", pady=(5, 15))
 
     # --- Dashboard ---
     def setup_dashboard(self):
@@ -105,14 +118,14 @@ class AirBoostApp(ctk.CTk):
         subtitle.pack(pady=(0, 30)) 
         
         # Большая статус-карточка 
-        main_card = ctk.CTkFrame(dashboard, corner_radius=20, fg_color="#1a1a1a", border_width=1, border_color="#333333") 
-        main_card.pack(pady=10, padx=40, fill="x") 
+        main_card = ctk.CTkFrame(dashboard, corner_radius=24, fg_color="#1a1a1a", border_width=1, border_color="#333333") 
+        main_card.pack(pady=10, padx=60, fill="x") 
         
-        ctk.CTkLabel(main_card, text="Текущий статус системы", font=ctk.CTkFont(size=16, weight="bold")).pack(pady=(20,10)) 
+        ctk.CTkLabel(main_card, text="Текущий статус системы", font=ctk.CTkFont(size=18, weight="bold")).pack(pady=(25,15)) 
         
         # Характеристики в виде сетки (2 колонки) 
         specs_frame = ctk.CTkFrame(main_card, fg_color="transparent") 
-        specs_frame.pack(pady=10, padx=30, fill="x") 
+        specs_frame.pack(pady=(0, 20), padx=40, fill="x") 
         
         # Получаем данные из монитора
         info = self.monitor.get_system_info()
@@ -142,12 +155,12 @@ class AirBoostApp(ctk.CTk):
         
         # Большая кнопка оптимизации 
         self.opt_button = ctk.CTkButton(dashboard, text="🚀 Запустить полную оптимизацию", 
-                                     font=ctk.CTkFont(size=20, weight="bold"), 
-                                     height=65, corner_radius=18, 
+                                     font=ctk.CTkFont(size=22, weight="bold"), 
+                                     height=75, corner_radius=20, 
                                      fg_color="#00ff9d", text_color="black", 
                                      hover_color="#00cc7a",
                                      command=self.quick_optimization) 
-        self.opt_button.pack(pady=40, padx=60, fill="x") 
+        self.opt_button.pack(pady=45, padx=120, fill="x") 
         
         # Нижняя подсказка 
         tip = ctk.CTkLabel(dashboard, text="Для максимального результата запускайте программу с правами администратора (sudo)", 
@@ -234,7 +247,9 @@ class AirBoostApp(ctk.CTk):
             ("Процессор (CPU)", "0%", "cpu"),
             ("Память (RAM)", "0%", "ram"),
             ("Температура", "— °C", "temp"),
-            ("Частота CPU", "— MHz", "freq")
+            ("Частота CPU", "— MHz", "freq"),
+            ("Загрузка (Net)", "0 KB/s", "net_recv"),
+            ("Отдача (Net)", "0 KB/s", "net_sent")
         ]
 
         for i, (label, value, key) in enumerate(metrics):
@@ -255,6 +270,7 @@ class AirBoostApp(ctk.CTk):
             ram = self.monitor.get_ram_usage()
             temp = self.monitor.get_temperature()
             freq = self.monitor.get_current_frequency()
+            net = self.monitor.get_network_speed()
             
             # Обновление вкладки Мониторинг
             if hasattr(self, 'mon_cards'):
@@ -262,6 +278,8 @@ class AirBoostApp(ctk.CTk):
                 self.mon_cards['ram'].configure(text=f"{ram}%")
                 self.mon_cards['temp'].configure(text=f"{temp}")
                 self.mon_cards['freq'].configure(text=f"{freq}")
+                self.mon_cards['net_recv'].configure(text=net['recv'])
+                self.mon_cards['net_sent'].configure(text=net['sent'])
 
             # Обновление Dashboard (Температура CPU)
             if hasattr(self, 'spec_labels') and "Температура CPU" in self.spec_labels:
@@ -373,6 +391,93 @@ class AirBoostApp(ctk.CTk):
             self.files_result_text.see("end")
             
         threading.Thread(target=task, daemon=True).start()
+
+    # --- Батарея ---
+    def setup_battery(self):
+        tab = self.tabview.tab("Батарея")
+        ctk.CTkLabel(tab, text="Диагностика батареи", font=ctk.CTkFont(size=24, weight="bold")).pack(pady=20)
+        
+        self.batt_frame = ctk.CTkFrame(tab, fg_color="transparent")
+        self.batt_frame.pack(pady=10, padx=40, fill="both", expand=True)
+
+        self.refresh_battery()
+        
+        ctk.CTkButton(tab, text="🔄 Обновить данные", command=self.refresh_battery).pack(pady=20)
+
+    def refresh_battery(self):
+        for widget in self.batt_frame.winfo_children():
+            widget.destroy()
+            
+        info = self.battery.get_battery_info()
+        
+        # Карточки с инфо
+        details = [
+            ("Здоровье", info['health']),
+            ("Циклы", info['cycles']),
+            ("Заряд", info['current_charge']),
+            ("Заряжается", info['is_charging']),
+            ("Емкость (Max)", info['max_capacity']),
+            ("Емкость (Design)", info['design_capacity']),
+            ("Температура", info['temperature'])
+        ]
+        
+        for i, (key, val) in enumerate(details):
+            card = ctk.CTkFrame(self.batt_frame, fg_color="#1a1a1a", corner_radius=12, border_width=1, border_color="#333333")
+            card.grid(row=i//2, column=i%2, padx=10, pady=10, sticky="ew")
+            
+            ctk.CTkLabel(card, text=key, font=ctk.CTkFont(size=14), text_color="#888888").pack(pady=(10, 2), padx=15, anchor="w")
+            ctk.CTkLabel(card, text=val, font=ctk.CTkFont(size=18, weight="bold"), text_color="#00ff9d").pack(pady=(0, 10), padx=15, anchor="w")
+            
+        self.batt_frame.columnconfigure((0,1), weight=1)
+
+    # --- Диспетчер задач ---
+    def setup_tasks(self):
+        tab = self.tabview.tab("Диспетчер задач")
+        ctk.CTkLabel(tab, text="Активные процессы", font=ctk.CTkFont(size=24, weight="bold")).pack(pady=20)
+        
+        self.tasks_frame = ctk.CTkScrollableFrame(tab, width=950, height=480, fg_color="#1a1a1a", border_width=1, border_color="#333333")
+        self.tasks_frame.pack(pady=10, padx=50, fill="both", expand=True)
+        
+        controls = ctk.CTkFrame(tab, fg_color="transparent")
+        controls.pack(pady=10)
+        
+        ctk.CTkButton(controls, text="Топ по CPU", command=lambda: self.refresh_tasks('cpu')).pack(side="left", padx=10)
+        ctk.CTkButton(controls, text="Топ по RAM", command=lambda: self.refresh_tasks('ram')).pack(side="left", padx=10)
+        
+        self.refresh_tasks()
+
+    def refresh_tasks(self, sort_by='cpu'):
+        for widget in self.tasks_frame.winfo_children():
+            widget.destroy()
+            
+        procs = self.tasks.get_top_processes(count=15, sort_by=sort_by)
+        
+        # Заголовки
+        header = ctk.CTkFrame(self.tasks_frame, fg_color="#252525")
+        header.pack(fill="x", pady=2)
+        ctk.CTkLabel(header, text="PID", width=100).pack(side="left", padx=5)
+        ctk.CTkLabel(header, text="Имя", width=450, anchor="w").pack(side="left", padx=5)
+        ctk.CTkLabel(header, text="CPU %" if sort_by=='cpu' else "RAM %", width=120).pack(side="left", padx=5)
+        ctk.CTkLabel(header, text="Действие", width=120).pack(side="right", padx=10)
+
+        for p in procs:
+            row = ctk.CTkFrame(self.tasks_frame, fg_color="transparent")
+            row.pack(fill="x", pady=1)
+            
+            ctk.CTkLabel(row, text=p['pid'], width=100).pack(side="left", padx=5)
+            ctk.CTkLabel(row, text=p['name'][:50], width=450, anchor="w").pack(side="left", padx=5)
+            
+            val = p['cpu_percent'] if sort_by=='cpu' else p['memory_percent']
+            ctk.CTkLabel(row, text=f"{val:.1f}%", width=120, font=ctk.CTkFont(weight="bold"), text_color="#00ff9d").pack(side="left", padx=5)
+            
+            kill_btn = ctk.CTkButton(row, text="Завершить", width=120, height=30, fg_color="#ff4b4b", hover_color="#cc0000",
+                                    command=lambda pid=p['pid']: self.kill_task(pid))
+            kill_btn.pack(side="right", padx=10)
+
+    def kill_task(self, pid):
+        res = self.tasks.kill_process(pid)
+        self.show_info(res)
+        self.refresh_tasks()
 
     def show_info(self, message):
         # Красивое уведомление (можно было бы сделать кастомное окно, но пока так)

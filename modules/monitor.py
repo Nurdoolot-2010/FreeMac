@@ -4,8 +4,12 @@ import os
 
 class SystemMonitor:
     """
-    Модуль для мониторинга ресурсов системы (CPU, RAM, Температура).
+    Модуль для мониторинга ресурсов системы (CPU, RAM, Температура, Сеть).
     """
+
+    def __init__(self):
+        # Храним предыдущие значения для расчета скорости сети
+        self.prev_net_io = psutil.net_io_counters()
 
     def get_cpu_usage(self):
         """Возвращает процент использования CPU."""
@@ -46,6 +50,20 @@ class SystemMonitor:
             if freq:
                 return f"{freq.current:.0f} MHz"
             return "N/A"
+
+    def get_network_speed(self, interval=2):
+        """Рассчитывает скорость загрузки и отдачи (в КБ/с)."""
+        new_net_io = psutil.net_io_counters()
+        
+        sent = (new_net_io.bytes_sent - self.prev_net_io.bytes_sent) / interval / 1024 # KB/s
+        recv = (new_net_io.bytes_recv - self.prev_net_io.bytes_recv) / interval / 1024 # KB/s
+        
+        self.prev_net_io = new_net_io
+        
+        return {
+            "sent": f"{sent:.1f} KB/s",
+            "recv": f"{recv:.1f} KB/s"
+        }
 
     def get_system_info(self):
         """Возвращает общую информацию о системе (для Dashboard)."""
