@@ -1,6 +1,7 @@
 import psutil
 import subprocess
 import os
+import platform
 
 class SystemMonitor:
     """
@@ -30,12 +31,7 @@ class SystemMonitor:
             output = subprocess.check_output(['osx-cpu-temp'], stderr=subprocess.STDOUT).decode('utf-8')
             return output.strip()
         except (subprocess.CalledProcessError, FileNotFoundError):
-            try:
-                # Попытка через powermetrics (требует sudo, может не сработать без пароля)
-                # Это более сложный способ, здесь вернем заглушку если не сработало
-                return "Нужен osx-cpu-temp"
-            except:
-                return "N/A"
+            return "N/A (нужен osx-cpu-temp)"
 
     def get_current_frequency(self):
         """Возвращает текущую частоту CPU (через sysctl в macOS)."""
@@ -65,11 +61,56 @@ class SystemMonitor:
             "recv": f"{recv:.1f} KB/s"
         }
 
+    def get_gpu_info(self):
+        """Возвращает модель GPU через system_profiler."""
+        try:
+            output = subprocess.check_output(['system_profiler', 'SPDisplayDataType'], text=True, stderr=subprocess.DEVNULL)
+            for line in output.split('\n'):
+                if "Chipset Model" in line or "Модель чипсета" in line:
+                    return line.split(":")[1].strip()
+        except Exception:
+            pass
+        return "Intel Iris Plus"
+
     def get_system_info(self):
-        """Возвращает общую информацию о системе (для Dashboard)."""
-        return {
-            "os": "macOS Sequoia 15.7.4",
-            "model": "MacBook Air 2020 (Intel)",
-            "processor": "1.1 GHz Quad-Core Intel Core i5",
-            "memory": "16 GB 3733 MHz LPDDR4X"
-        }
+        """Возвращает динамическую информацию о системе."""
+        try:
+            os_ver = platform.mac_ver()[0]
+            os_str = f"macOS {os_ver}" if os_ver else f"{platform.system()} {platform.release()}"
+
+            try:
+                model = subprocess.check_output(['sysctl', '-n', 'hw.model'], text=True).strip()
+            except:
+                model = "MacBook Air"
+
+            try:
+                processor = subprocess.check_output(['sysctl', '-n', 'machdep.cpu.brand_string'], text=True).strip()
+            except:
+                processor = "Intel Core i5"
+
+            mem_gb = round(psutil.virtual_memory().total / (1024**3))
+            memory = f"{mem_gb} GB"
+
+            return {
+                "os": os_str,
+                "model": model,
+                "processor": processor,
+                "memory": memory
+            }
+        except Exception:
+            return {
+                "os": "macOS",
+                "model": "MacBook Air",
+                "processor": "Intel Core",
+                "memory": "8 GB"
+            }
+
+if __name__ == "__main__":
+    monitor = SystemMonitor()
+    print("--- System Info ---")
+    for k, v in monitor.get_system_info().items():
+        print(f"{k}: {v}")
+    print(f"GPU: {monitor.get_gpu_info()}")
+    print(f"Temp: {monitor.get_temperature()}")
+    print(f"CPU Usage: {monitor.get_cpu_usage()}%")
+    print(f"RAM Usage: {monitor.get_ram_usage()}%")

@@ -14,27 +14,33 @@ class Cleaner:
             return 0
 
     def clean_user_cache(self):
-        """Очистка только пользовательских кэшей"""
+        """Очистка пользовательских кэшей и временных файлов"""
         paths = [
             self.user_home / "Library/Caches",
             self.user_home / "Library/Logs",
+            self.user_home / "Library/Developer/Xcode/DerivedData",
+            self.user_home / "Library/Caches/Google/Chrome",
+            self.user_home / "Library/Caches/com.spotify.client",
             self.user_home / ".cache",
             Path("/tmp")
         ]
         freed = 0
         for p in paths:
             if p.exists():
-                size_before = self._get_size(str(p))
-                for item in p.iterdir():
-                    try:
-                        if item.is_dir():
-                            shutil.rmtree(item, ignore_errors=True)
-                        else:
-                            item.unlink(missing_ok=True)
-                    except:
-                        continue
-                size_after = self._get_size(str(p))
-                freed += max(0, size_before - size_after)
+                try:
+                    size_before = self._get_size(str(p))
+                    for item in p.iterdir():
+                        try:
+                            if item.is_dir():
+                                shutil.rmtree(item)
+                            else:
+                                item.unlink()
+                        except (PermissionError, OSError):
+                            continue
+                    size_after = self._get_size(str(p))
+                    freed += max(0, size_before - size_after)
+                except Exception:
+                    continue
         return f"Очищено пользовательских кэшей: ~{freed//1024} МБ"
     
     def clean_temp(self):

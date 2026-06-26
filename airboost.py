@@ -134,7 +134,7 @@ class AirBoostApp(ctk.CTk):
         specs = [ 
             ("Процессор", info['processor']), 
             ("Память", info['memory']), 
-            ("Графика", "Intel Iris Plus"), 
+            ("Графика", self.monitor.get_gpu_info()),
             ("macOS", info['os']), 
             ("Свободное место", f"≈ {usage['free']}"), 
             ("Температура CPU", "— °C") 
