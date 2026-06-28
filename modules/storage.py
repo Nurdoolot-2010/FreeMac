@@ -4,11 +4,11 @@ from pathlib import Path
 
 class StorageAnalyzer:
     """
-    Модуль для анализа дискового пространства и поиска больших файлов.
+    Module for analyzing disk space usage and identifying large files.
     """
 
     def get_disk_usage(self):
-        """Возвращает информацию об использовании диска (Всего, Занято, Свободно)."""
+        """Returns disk usage information (Total, Used, Free, Percent)."""
         total, used, free = shutil.disk_usage("/")
         return {
             "total": f"{total / (1024**3):.2f} GB",
@@ -48,6 +48,10 @@ class StorageAnalyzer:
         return large_files[:top_n]
 
 class FileOrganizer: 
+    """
+    Module for automatically organizing files into category-based folders.
+    Sorts files into Images, Documents, Archives, etc.
+    """
     def __init__(self): 
         self.home = Path.home() 
 

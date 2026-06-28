@@ -4,7 +4,8 @@ from pathlib import Path
 
 class StartupManager:
     """
-    Модуль для управления автозагрузкой macOS (LaunchAgents, LaunchDaemons).
+    Module for managing macOS startup items (LaunchAgents, LaunchDaemons).
+    Allows listing, enabling, and disabling background services.
     """
 
     def __init__(self):
@@ -15,7 +16,7 @@ class StartupManager:
         ]
 
     def get_startup_items(self):
-        """Возвращает список элементов автозагрузки (plist файлов)."""
+        """Returns a list of startup items (plist files) found in system and user directories."""
         items = []
         for path in self.paths:
             if path.exists():
@@ -28,10 +29,14 @@ class StartupManager:
         return items
 
     def _is_enabled(self, plist_path):
-        """Проверяет, включен ли элемент (наличие в списке launchctl)."""
-        # В macOS это сложнее, чем просто наличие файла, но для простоты
-        # считаем, что наличие файла в папке LaunchAgents означает автозапуск.
-        return True
+        """Проверяет, включен ли элемент через launchctl list."""
+        try:
+            label = Path(plist_path).stem
+            output = subprocess.check_output(["launchctl", "list"], stderr=subprocess.DEVNULL, text=True)
+            return label in output
+        except Exception:
+            # Если launchctl недоступен или ошибка, возвращаем True (файл существует)
+            return True
 
     def disable_item(self, name):
         """Отключает элемент (переименовывает в .disabled)."""
