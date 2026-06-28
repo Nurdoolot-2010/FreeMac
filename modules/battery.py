@@ -3,12 +3,12 @@ import re
 
 class BatteryDiagnostics:
     """
-    Модуль для получения подробной информации о состоянии батареи macOS.
-    Использует системную утилиту ioreg.
+    Module for retrieving detailed macOS battery information using 'ioreg'.
+    Tracks health, cycle count, temperature, and charging status.
     """
 
     def get_battery_info(self):
-        """Возвращает основные параметры батареи: заряд, здоровье, циклы."""
+        """Returns key battery parameters: health, cycles, charge, temperature."""
         try:
             # Получаем данные из ioreg
             output = subprocess.check_output(["ioreg", "-rn", "AppleSmartBattery"], text=True)

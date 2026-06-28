@@ -2,8 +2,12 @@ import subprocess
 from pathlib import Path
 
 class PowerOptimizer:
+    """
+    Module for optimizing macOS power management settings using pmset.
+    Tailored specifically for Intel-based MacBook Air 2020 models.
+    """
     def apply_best_power_settings(self):
-        """Оптимальные настройки для MacBook Air 2020 Intel"""
+        """Applies optimal power settings for Intel MacBook Air 2020."""
         commands = [
             ["sudo", "pmset", "-b", "displaysleep", "5", "disksleep", "10", "sleep", "15", "tcpkeepalive", "1"],
             ["sudo", "pmset", "-c", "displaysleep", "10", "disksleep", "15", "sleep", "30"],

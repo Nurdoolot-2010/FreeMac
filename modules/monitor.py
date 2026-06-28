@@ -5,7 +5,8 @@ import platform
 
 class SystemMonitor:
     """
-    Модуль для мониторинга ресурсов системы (CPU, RAM, Температура, Сеть).
+    Module for monitoring system resources (CPU, RAM, Temperature, Network).
+    Provides real-time data and hardware information.
     """
 
     def __init__(self):
@@ -13,11 +14,11 @@ class SystemMonitor:
         self.prev_net_io = psutil.net_io_counters()
 
     def get_cpu_usage(self):
-        """Возвращает процент использования CPU."""
+        """Returns the CPU usage percentage."""
         return psutil.cpu_percent(interval=1)
 
     def get_ram_usage(self):
-        """Возвращает процент использования RAM."""
+        """Returns the RAM usage percentage."""
         ram = psutil.virtual_memory()
         return ram.percent
 

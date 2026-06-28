@@ -2,11 +2,11 @@ import psutil
 
 class ProcessManager:
     """
-    Модуль для управления процессами (получение списка тяжелых задач, завершение процессов).
+    Module for process management (retrieving heavy tasks, terminating processes).
     """
 
     def get_top_processes(self, count=10, sort_by='cpu'):
-        """Возвращает список топ-N процессов, отсортированных по CPU или RAM."""
+        """Returns a list of top-N processes sorted by CPU or RAM usage."""
         processes = []
         for proc in psutil.process_iter(['pid', 'name', 'cpu_percent', 'memory_percent']):
             try:

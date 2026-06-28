@@ -14,6 +14,7 @@ from modules.power import PowerOptimizer
 from modules.storage import StorageAnalyzer, FileOrganizer
 from modules.battery import BatteryDiagnostics
 from modules.tasks import ProcessManager
+from modules.uninstaller import AppUninstaller
 
 class AirBoostApp(ctk.CTk):
     def __init__(self):
@@ -30,6 +31,7 @@ class AirBoostApp(ctk.CTk):
         self.title("AirBoost — Ускоритель MacBook Air") 
         self.geometry("1100x780") 
         self.resizable(False, False) 
+        self.configure(fg_color="#0a0a0a") # Более глубокий черный для фона
 
         # Инициализация модулей
         self.cleaner = Cleaner()
@@ -40,6 +42,7 @@ class AirBoostApp(ctk.CTk):
         self.organizer = FileOrganizer()
         self.battery = BatteryDiagnostics()
         self.tasks = ProcessManager()
+        self.uninstaller = AppUninstaller()
 
         # Загрузка конфига
         self.load_config()
@@ -70,11 +73,12 @@ class AirBoostApp(ctk.CTk):
 
     def create_widgets(self):
         # Главный Tabview с красивым видом (Glassmorphism style)
-        self.tabview = ctk.CTkTabview(self, corner_radius=20, border_width=0, fg_color="#0f0f0f", 
-                                      segmented_button_fg_color="#1a1a1a",
+        self.tabview = ctk.CTkTabview(self, corner_radius=25, border_width=1, border_color="#1f1f1f",
+                                      fg_color="#0f0f0f",
+                                      segmented_button_fg_color="#161616",
                                       segmented_button_selected_color="#00ff9d",
                                       segmented_button_selected_hover_color="#00cc7a",
-                                      segmented_button_unselected_hover_color="#333333") 
+                                      segmented_button_unselected_hover_color="#222222")
         self.tabview.pack(fill="both", expand=True, padx=30, pady=(20, 10)) 
 
         self.tabview.add("Dashboard")
@@ -86,6 +90,7 @@ class AirBoostApp(ctk.CTk):
         self.tabview.add("Порядок в файлах")
         self.tabview.add("Батарея")
         self.tabview.add("Диспетчер задач")
+        self.tabview.add("Деинсталлятор")
 
         self.setup_dashboard()
         self.setup_cleaner()
@@ -96,6 +101,7 @@ class AirBoostApp(ctk.CTk):
         self.setup_files_organizer()
         self.setup_battery()
         self.setup_tasks()
+        self.setup_uninstaller()
 
         # Кнопка выхода (вынесена из табвью для стиля)
         self.exit_button = ctk.CTkButton(self, text="Выйти из AirBoost", command=self.on_exit, 
@@ -104,21 +110,60 @@ class AirBoostApp(ctk.CTk):
                                        hover_color="#331111", width=200, height=35, corner_radius=10)
         self.exit_button.pack(side="bottom", pady=(5, 15))
 
+    def calculate_health_score(self):
+        """Рассчитывает общий индекс здоровья системы (0-100)"""
+        try:
+            # 1. Свободное место (30%)
+            usage = self.storage.get_disk_usage()
+            free_percent = 100 - float(usage['percent'].replace('%', ''))
+
+            # 2. RAM (30%)
+            ram_usage = self.monitor.get_ram_usage()
+            ram_health = 100 - ram_usage
+
+            # 3. Батарея (40%)
+            batt_info = self.battery.get_battery_info()
+            if batt_info['health'] != "N/A":
+                batt_health = float(batt_info['health'].replace('%', ''))
+            else:
+                batt_health = 100 # Если нет данных, считаем за 100
+
+            score = (free_percent * 0.3) + (ram_health * 0.3) + (batt_health * 0.4)
+            return min(100, max(0, score))
+        except:
+            return 85
+
     # --- Dashboard ---
     def setup_dashboard(self):
         dashboard = self.tabview.tab("Dashboard")
         
-        # Заголовок с градиентным эффектом (имитация через SF Pro Display)
+        # Заголовок
         title = ctk.CTkLabel(dashboard, text="AirBoost", 
-                             font=ctk.CTkFont(family="SF Pro Display", size=42, weight="bold")) 
+                             font=ctk.CTkFont(family="SF Pro Display", size=48, weight="bold"),
+                             text_color="#00ff9d")
         title.pack(pady=(40, 8)) 
         
-        subtitle = ctk.CTkLabel(dashboard, text="Оптимизация и порядок на MacBook Air 2020", 
-                                font=ctk.CTkFont(size=18), text_color="#aaaaaa") 
-        subtitle.pack(pady=(0, 30)) 
+        subtitle = ctk.CTkLabel(dashboard, text="Премиальная оптимизация вашего Mac",
+                                font=ctk.CTkFont(size=18), text_color="#888888")
+        subtitle.pack(pady=(0, 25))
+
+        # Секция здоровья системы
+        health_frame = ctk.CTkFrame(dashboard, fg_color="transparent")
+        health_frame.pack(pady=5, padx=60, fill="x")
+
+        score = self.calculate_health_score()
+        score_color = "#00ff9d" if score > 70 else "#ffcc00" if score > 40 else "#ff4b4b"
+
+        ctk.CTkLabel(health_frame, text=f"Индекс здоровья: {int(score)}%",
+                     font=ctk.CTkFont(size=16, weight="bold"), text_color=score_color).pack(side="left", padx=10)
+
+        self.health_bar = ctk.CTkProgressBar(health_frame, height=12, corner_radius=6,
+                                            progress_color=score_color, fg_color="#1a1a1a")
+        self.health_bar.pack(side="right", fill="x", expand=True, padx=20)
+        self.health_bar.set(score/100)
         
         # Большая статус-карточка 
-        main_card = ctk.CTkFrame(dashboard, corner_radius=24, fg_color="#1a1a1a", border_width=1, border_color="#333333") 
+        main_card = ctk.CTkFrame(dashboard, corner_radius=24, fg_color="#121212", border_width=1, border_color="#1f1f1f")
         main_card.pack(pady=10, padx=60, fill="x") 
         
         ctk.CTkLabel(main_card, text="Текущий статус системы", font=ctk.CTkFont(size=18, weight="bold")).pack(pady=(25,15)) 
@@ -203,6 +248,8 @@ class AirBoostApp(ctk.CTk):
                       command=lambda: self.run_clean_task(self.cleaner.clean_user_cache)).pack(side="left", padx=10)
         ctk.CTkButton(btn_frame, text="📁 Временные файлы", height=45, corner_radius=12,
                       command=lambda: self.run_clean_task(self.cleaner.clean_temp)).pack(side="left", padx=10)
+        ctk.CTkButton(btn_frame, text="💀 Глубокая очистка (Sudo)", height=45, corner_radius=12, fg_color="#ff4b4b", hover_color="#cc0000",
+                      command=lambda: self.run_clean_task(self.cleaner.clean_system_logs)).pack(side="left", padx=10)
 
     def run_clean_task(self, task):
         result = task()
@@ -281,11 +328,21 @@ class AirBoostApp(ctk.CTk):
                 self.mon_cards['net_recv'].configure(text=net['recv'])
                 self.mon_cards['net_sent'].configure(text=net['sent'])
 
-            # Обновление Dashboard (Температура CPU)
+            # Обновление Dashboard (Температура CPU и Индекс здоровья)
             if hasattr(self, 'spec_labels') and "Температура CPU" in self.spec_labels:
                 self.spec_labels["Температура CPU"].configure(text=temp)
             
-            self.after(2000, self.update_monitoring)
+            if hasattr(self, 'health_bar'):
+                new_score = self.calculate_health_score()
+                new_color = "#00ff9d" if new_score > 70 else "#ffcc00" if new_score > 40 else "#ff4b4b"
+                self.health_bar.configure(progress_color=new_color)
+                self.health_bar.set(new_score / 100)
+                # Поиск метки индекса здоровья для обновления текста (опционально, но красиво)
+                for slave in self.health_bar.master.pack_slaves():
+                    if isinstance(slave, ctk.CTkLabel) and "Индекс здоровья" in slave.cget("text"):
+                        slave.configure(text=f"Индекс здоровья: {int(new_score)}%", text_color=new_color)
+
+            self.after(5000, self.update_monitoring)
             
         threading.Thread(target=update, daemon=True).start()
 
@@ -492,6 +549,54 @@ class AirBoostApp(ctk.CTk):
 
     def show_warning(self, message):
         print(f"ВНИМАНИЕ: {message}")
+
+    # --- Деинсталлятор ---
+    def setup_uninstaller(self):
+        tab = self.tabview.tab("Деинсталлятор")
+        ctk.CTkLabel(tab, text="Поиск остатков приложений", font=ctk.CTkFont(size=24, weight="bold")).pack(pady=20)
+
+        search_frame = ctk.CTkFrame(tab, fg_color="transparent")
+        search_frame.pack(pady=10, padx=40, fill="x")
+
+        self.uninstaller_entry = ctk.CTkEntry(search_frame, placeholder_text="Введите имя приложения (например, Spotify)", height=45)
+        self.uninstaller_entry.pack(side="left", fill="x", expand=True, padx=(0, 10))
+
+        ctk.CTkButton(search_frame, text="Найти файлы", width=150, height=45, command=self.run_uninstaller_search).pack(side="right")
+
+        self.uninstaller_results = ctk.CTkScrollableFrame(tab, width=900, height=400, fg_color="#1a1a1a", border_width=1, border_color="#333333")
+        self.uninstaller_results.pack(pady=20, padx=40, fill="both", expand=True)
+
+    def run_uninstaller_search(self):
+        name = self.uninstaller_entry.get()
+        if not name: return
+
+        for widget in self.uninstaller_results.winfo_children():
+            widget.destroy()
+
+        def task():
+            items = self.uninstaller.find_leftovers(name)
+            if not items:
+                self.after(0, lambda: ctk.CTkLabel(self.uninstaller_results, text="Ничего не найдено").pack(pady=20))
+                return
+
+            for item in items:
+                row = ctk.CTkFrame(self.uninstaller_results, fg_color="#252525", corner_radius=8)
+                row.pack(fill="x", pady=4, padx=10)
+
+                ctk.CTkLabel(row, text=item['name'], font=ctk.CTkFont(size=14), width=400, anchor="w").pack(side="left", padx=15, pady=10)
+                ctk.CTkLabel(row, text=item['readable_size'], text_color="#888888", width=100).pack(side="left", padx=10)
+
+                ctk.CTkButton(row, text="Удалить", fg_color="#ff4b4b", hover_color="#cc0000", width=100, height=30,
+                             command=lambda p=item['path'], r=row: self.delete_uninstaller_item(p, r)).pack(side="right", padx=15)
+
+        threading.Thread(target=task, daemon=True).start()
+
+    def delete_uninstaller_item(self, path, row_widget):
+        if self.uninstaller.delete_item(path):
+            row_widget.destroy()
+            self.show_info("Файл успешно удален")
+        else:
+            self.show_info("Ошибка при удалении")
 
     def on_exit(self):
         self.save_config()
